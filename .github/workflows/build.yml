@@ -20,3 +20,50 @@ jobs:
 
       - name: Terapkan patch dan config
         run: |
+          cd kernel
+          patch -p1 < ../dual-speaker.patch
+          mkdir -p out
+          zcat ../config.gz > out/.config
+          sed -i 's/^CONFIG_LOCALVERSION=.*/CONFIG_LOCALVERSION="-DualSpk"/' out/.config
+
+      - name: Build
+        run: |
+          set -o pipefail
+          cd kernel
+          export ARCH=arm CROSS_COMPILE=$GITHUB_WORKSPACE/gcc/bin/arm-linux-androideabi-
+          (yes "" | make O=out oldconfig && make O=out -j$(nproc) zImage-dtb) 2>&1 | tee ../build.log
+
+      - name: Bungkus jadi zip flash
+        run: |
+          git clone --depth=1 https://github.com/osm0sis/AnyKernel3 ak
+          rm -rf ak/.git ak/README.md
+          cp kernel/out/arch/arm/boot/zImage-dtb ak/
+          cat > ak/anykernel.sh <<'EOF'
+          properties() { '
+          kernel.string=DualSpeaker test cactus
+          do.devicecheck=1
+          do.modules=0
+          do.cleanup=1
+          device.name1=cactus
+          device.name2=certus
+          device.name3=cereus
+          '; }
+          BLOCK=boot
+          IS_SLOT_DEVICE=0
+          RAMDISK_COMPRESSION=auto
+          . tools/ak3-core.sh
+          split_boot
+          flash_boot
+          EOF
+          cd ak && zip -r9 ../DualSpeaker-kernel.zip .
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DualSpeaker-kernel
+          path: DualSpeaker-kernel.zip
+
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: log-error
+          path: build.log
