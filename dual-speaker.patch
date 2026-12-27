@@ -1,0 +1,59 @@
+--- a/sound/soc/mediatek/codec/mt6357/mtk-soc-codec-6357.c
++++ b/sound/soc/mediatek/codec/mt6357/mtk-soc-codec-6357.c
+@@ -3177,6 +3177,22 @@
+ 	return 0;
+ }
+ 
++/* Dual speaker: nyalakan buffer earpiece tanpa mengganggu lineout */
++static void Earpiece_Join_Speaker(void)
++{
++	/* lepas pull-down HS, pull-down LO tidak diubah */
++	Ana_Set_Reg(AUDDEC_ANA_CON7, 0x0000, 0x0020);
++	Ana_Set_Reg(AUDDEC_ANA_CON3, 0x0010, 0xffff);
++	Ana_Set_Reg(AUDDEC_ANA_CON3, 0x0090, 0xffff);
++	Ana_Set_Reg(AUDDEC_ANA_CON3, 0x0092, 0xffff);
++	Ana_Set_Reg(AUDDEC_ANA_CON3, 0x0093, 0xffff);
++	Ana_Set_Reg(ZCD_CON3,
++		    mCodec_data->mAudio_Ana_Volume[AUDIO_ANALOG_VOLUME_HSOUTL],
++		    0xffff);
++	Ana_Set_Reg(AUDDEC_ANA_CON6, 0x0080, 0x0080);
++	Ana_Set_Reg(AUDDEC_ANA_CON3, 0x009b, 0xffff);
++}
++
+ static void Voice_Amp_Change(bool enable)
+ {
+ 	if (enable) {
+@@ -3241,6 +3257,9 @@
+ 			if (mIsNeedPullDown)
+ 				hp_pull_down(false);
+ 
++		} else if (mCodec_data->mAudio_Ana_DevicePower
++				   [AUDIO_ANALOG_DEVICE_OUT_SPEAKERL]) {
++			Earpiece_Join_Speaker();
+ 		}
+ 	} else {
+ 		pr_debug("%s(), amp off\n", __func__);
+@@ -3277,6 +3296,11 @@
+ 			TurnOffDacPower();
+ 		}
+ 		Ana_Set_Reg(AUDDEC_ANA_CON3, 0x0000, 0x1 << 2);
++		if (GetDLStatus()) {
++			/* output lain masih aktif: matikan earpiece saja */
++			Ana_Set_Reg(AUDDEC_ANA_CON3, 0x0000, 0x000f);
++			Ana_Set_Reg(AUDDEC_ANA_CON7, 0x0020, 0x0020);
++		}
+ 	}
+ }
+ static int Voice_Amp_Get(struct snd_kcontrol *kcontrol,
+@@ -3377,6 +3401,11 @@
+ 		if (mIsNeedPullDown)
+ 			hp_pull_down(false);
+ 
++		/* lepas pull-down LO walau DAC sudah dinyalakan earpiece */
++		Ana_Set_Reg(AUDDEC_ANA_CON7, 0x0000, 0x0080);
++		if (mCodec_data->mAudio_Ana_DevicePower
++			    [AUDIO_ANALOG_DEVICE_OUT_EARPIECEL])
++			Earpiece_Join_Speaker();
+ 	} else {
+ 		pr_debug("%s(), enable %d\n", __func__, enable);
+ 		/* LOL mux to open */
