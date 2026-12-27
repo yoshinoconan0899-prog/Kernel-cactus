@@ -1,0 +1,22 @@
+name: Build Kernel Cactus DualSpeaker
+on: workflow_dispatch
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pasang alat
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bc bison flex libssl-dev python2 zip
+          sudo ln -sf /usr/bin/python2 /usr/local/bin/python
+
+      - name: Ambil source dan toolchain
+        run: |
+          git clone --depth=1 https://github.com/SamarV-121/android_kernel_xiaomi_mt6765 kernel
+          git clone --depth=1 https://github.com/LineageOS/android_prebuilts_gcc_linux-x86_arm_arm-linux-androideabi-4.9 gcc
+
+      - name: Terapkan patch dan config
+        run: |
