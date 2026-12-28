@@ -26,6 +26,8 @@ jobs:
       - name: Build
         run: |
           set -o pipefail
+          mkdir -p $HOME/py2 && ln -sf /usr/bin/python2 $HOME/py2/python
+          export PATH=$HOME/py2:$PATH
           cd kernel
           export ARCH=arm CROSS_COMPILE=$GITHUB_WORKSPACE/gcc/bin/arm-linux-androideabi-
           {
