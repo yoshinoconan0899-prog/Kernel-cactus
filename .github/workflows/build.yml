@@ -22,6 +22,7 @@ jobs:
         run: |
           cd kernel
           patch -p1 < ../dual-speaker.patch
+          sed -i '1s|^#!.*|#!/usr/bin/python2|' tools/dct/DrvGen.py
 
       - name: Build
         run: |
