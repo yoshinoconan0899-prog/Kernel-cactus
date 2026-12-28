@@ -31,7 +31,7 @@ jobs:
           set -o pipefail
           cd kernel
           export ARCH=arm CROSS_COMPILE=$GITHUB_WORKSPACE/gcc/bin/arm-linux-androideabi-
-                    make O=out olddefconfig && make O=out -j$(nproc) zImage-dtb 2>&1 | tee ../build.log
+                    make O=out olddefconfig && make O=out HOSTCC="gcc -fcommon" -j$(nproc) zImage-dtb 2>&1 | tee ../build.log
 
       - name: Bungkus jadi zip flash
         run: |
