@@ -18,20 +18,27 @@ jobs:
           git clone --depth=1 https://github.com/SamarV-121/android_kernel_xiaomi_mt6765 kernel
           git clone --depth=1 https://github.com/LineageOS/android_prebuilts_gcc_linux-x86_arm_arm-linux-androideabi-4.9 gcc
 
-      - name: Terapkan patch dan config
+      - name: Terapkan patch
         run: |
           cd kernel
           patch -p1 < ../dual-speaker.patch
-          mkdir -p out
-          zcat ../config.gz > out/.config
-          sed -i 's/^CONFIG_LOCALVERSION=.*/CONFIG_LOCALVERSION="-DualSpk"/' out/.config
 
       - name: Build
         run: |
           set -o pipefail
           cd kernel
           export ARCH=arm CROSS_COMPILE=$GITHUB_WORKSPACE/gcc/bin/arm-linux-androideabi-
-                    make O=out olddefconfig && make O=out HOSTCC="gcc -fcommon" -j$(nproc) zImage-dtb 2>&1 | tee ../build.log
+          {
+            echo "== DEFCONFIG =="; ls arch/arm/configs arch/arm64/configs | grep -iE "cactus|cereus|certus|:" || true
+            echo "== DTS =="; ls arch/arm/boot/dts | grep -iE "cactus|cereus|certus|mt6765" || true
+            if [ ! -f arch/arm/configs/cactus_defconfig ]; then
+              echo "cactus_defconfig arm32 tidak ada"; exit 1
+            fi
+            make O=out cactus_defconfig
+            scripts/config --file out/.config --set-str LOCALVERSION "-DualSpk"
+            make O=out olddefconfig
+            make O=out HOSTCC="gcc -fcommon" -j$(nproc) zImage-dtb
+          } 2>&1 | tee ../build.log
 
       - name: Bungkus jadi zip flash
         run: |
